@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111111">
+<title>Styllus Men Depil — Cartão Fidelidade</title>
+<style>
+:root{--gold:#d8ad55;--gold2:#f4d78d;--bg:#101010;--panel:#1b1b1b;--muted:#bdb6a8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#292015,#090909 55%);color:#fff;font-family:Arial,sans-serif;padding:18px}
+.wrap{max-width:760px;margin:auto}.brand{text-align:center;border:1px solid var(--gold);border-radius:20px;padding:20px 14px;background:linear-gradient(145deg,#242018,#080808);box-shadow:0 8px 30px #000}
+.logo{width:76px;height:76px;border:2px solid var(--gold);border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;color:var(--gold2);font-size:30px}
+h1{font-family:Georgia,serif;letter-spacing:2px;color:var(--gold2);font-size:clamp(23px,5vw,34px);margin:5px 0}
+.sub{color:#eee;letter-spacing:3px;font-size:12px}.tag{color:var(--gold);font-size:12px;letter-spacing:2px;margin-top:8px}
+.card,.panel{background:linear-gradient(145deg,#202020,#111);border:1px solid #86652f;border-radius:18px;padding:18px;margin-top:16px;box-shadow:0 6px 20px #0008}
+h2{font-size:18px;color:var(--gold2);margin:0 0 14px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}
+input{width:100%;padding:13px;border-radius:10px;border:1px solid #6e572f;background:#090909;color:#fff;font-size:16px}
+button{border:0;border-radius:10px;padding:12px 15px;font-weight:bold;cursor:pointer;background:linear-gradient(135deg,#f2d38b,#b88632);color:#17120a}
+button.secondary{background:#333;color:#f5d994;border:1px solid #80612f}
+button.danger{background:#512525;color:#fff;border:1px solid #9b5555}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.actions button{flex:1}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:15px 0}
+.stamp{aspect-ratio:1;border:1px solid #8c6a35;border-radius:12px;background:#292929;color:#d9c49b;display:grid;place-items:center;font-size:12px}
+.stamp.done{background:linear-gradient(145deg,#f3d88f,#b9842e);color:#17120a;border:2px solid #fff0b8;font-weight:bold}
+.stamp b{font-size:23px}.small{font-size:12px;color:var(--muted);line-height:1.5}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.client{padding:12px;border:1px solid #594626;border-radius:12px;margin-top:9px;background:#151515}
+.qrbox{background:white;border-radius:12px;padding:12px;display:inline-block;margin:12px auto}
+#qr{text-align:center}#qr canvas,#qr img{max-width:100%;height:auto}
+.hidden{display:none!important}.reward{color:var(--gold2);font-weight:bold;text-align:center;padding:12px;border:1px dashed var(--gold);border-radius:12px}
+hr{border:0;border-top:1px solid #594626;margin:16px 0}
+footer{text-align:center;color:#8f8778;font-size:11px;margin:20px}
+</style>
+</head>
+<body><div class="wrap">
+<header class="brand">
+ <div class="logo">✂</div>
+ <h1>STYLLUS MEN</h1><div class="sub">BARBEARIA &amp; DEPIL</div>
+ <div class="tag">BELEZA • CUIDADO • FIDELIDADE</div>
+</header>
+
+<section class="panel">
+ <h2>Cadastro de clientes</h2>
+ <label for="name">Nome do cliente</label><input id="name" placeholder="Digite o nome completo">
+ <label for="phone">Telefone / WhatsApp</label><input id="phone" inputmode="tel" placeholder="(00) 00000-0000">
+ <div class="actions"><button onclick="addClient()">Cadastrar cliente</button></div>
+ <p class="small">Os cadastros ficam salvos neste aparelho e navegador. Faça cópias de segurança se trocar de celular.</p>
+</section>
+
+<section class="panel">
+ <h2>Clientes cadastrados</h2>
+ <input id="search" placeholder="Pesquisar cliente..." oninput="renderClients()">
+ <div id="clients"></div>
+</section>
+
+<section class="card hidden" id="loyalty">
+ <div class="row"><h2>Cartão fidelidade</h2><button class="secondary" onclick="closeCard()">Fechar</button></div>
+ <div style="text-align:center;color:var(--gold2);font-family:Georgia,serif;font-size:22px">STYLLUS MEN DEPIL</div>
+ <p id="clientName" style="text-align:center;font-weight:bold;font-size:18px"></p>
+ <div class="grid" id="stamps"></div>
+ <div class="reward" id="reward">Complete 10 carimbos e ganhe uma depilação gratuita!</div>
+ <div class="actions">
+  <button onclick="addStamp()">+ Registrar carimbo</button>
+  <button class="secondary" onclick="showQR()">Ver QR Code</button>
+ </div>
+ <div id="qr" class="hidden"><div class="qrbox"><div id="qrcode"></div></div><p class="small">QR Code individual deste cliente. Use o código para localizar o cartão.</p></div>
+ <p class="small" id="history"></p>
+</section>
+<footer>Styllus Men Depil • Cartão fidelidade digital</footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+const KEY='styllus_men_depil_clients_v1';let clients=JSON.parse(localStorage.getItem(KEY)||'[]');let activeId=null;
+function save(){localStorage.setItem(KEY,JSON.stringify(clients))}
+function id(){return 'SM-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,6).toUpperCase()}
+function addClient(){
+ const name=document.getElementById('name').value.trim(),phone=document.getElementById('phone').value.trim();
+ if(!name){alert('Informe o nome do cliente.');return}
+ const c={id:id(),name,phone,stamps:0,history:[],created:new Date().toLocaleDateString('pt-BR')};
+ clients.unshift(c);save();document.getElementById('name').value='';document.getElementById('phone').value='';renderClients();openCard(c.id)
+}
+function renderClients(){
+ const q=document.getElementById('search').value.toLowerCase(),el=document.getElementById('clients');
+ const found=clients.filter(c=>(c.name+' '+c.phone).toLowerCase().includes(q));
+ el.innerHTML=found.length?'':'<p class="small">Nenhum cliente cadastrado ainda.</p>';
+ found.forEach(c=>{const d=document.createElement('div');d.className='client';
+ const info=document.createElement('div');info.innerHTML='<b></b><div class="small"></div>';info.querySelector('b').textContent=c.name;info.querySelector('.small').textContent=(c.phone||'Sem telefone')+' • '+c.stamps+'/10 carimbos';
+ const btn=document.createElement('button');btn.textContent='Abrir cartão';btn.onclick=()=>openCard(c.id);
+ const del=document.createElement('button');del.className='danger';del.textContent='Excluir';del.onclick=()=>deleteClient(c.id);
+ const row=document.createElement('div');row.className='row';row.append(info,btn,del);d.append(row);el.append(d)})
+}
+function openCard(cid){activeId=cid;const c=clients.find(x=>x.id===cid);if(!c)return;
+ document.getElementById('loyalty').classList.remove('hidden');document.getElementById('clientName').textContent=c.name;
+ const s=document.getElementById('stamps');s.innerHTML='';for(let i=1;i<=10;i++){const x=document.createElement('div');x.className='stamp'+(i<=c.stamps?' done':'');x.innerHTML=(i<=c.stamps?'<b>✓</b>':'<b>✧</b>')+'<span>'+i+'</span>';s.append(x)}
+ document.getElementById('reward').textContent=c.stamps>=10?'Parabéns! Benefício liberado: uma depilação gratuita.':'Complete 10 carimbos e ganhe uma depilação gratuita!';
+ document.getElementById('history').textContent='Código do cliente: '+c.id+' • Cadastro: '+c.created;
+ document.getElementById('qr').classList.add('hidden');renderClients();document.getElementById('loyalty').scrollIntoView({behavior:'smooth'})
+}
+function addStamp(){const c=clients.find(x=>x.id===activeId);if(!c)return;if(c.stamps>=10){alert('Este cliente já completou os 10 carimbos.');return}
+ c.stamps++;c.history.push(new Date().toLocaleString('pt-BR'));save();openCard(c.id)}
+function showQR(){const c=clients.find(x=>x.id===activeId);if(!c)return;document.getElementById('qr').classList.remove('hidden');const el=document.getElementById('qrcode');el.innerHTML='';
+ if(window.QRCode)new QRCode(el,{text:c.id,width:190,height:190,colorDark:'#111111',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.H});
+ else el.textContent='Não foi possível carregar o gerador de QR Code. Conecte-se à internet e recarregue a página.';
+}
+function closeCard(){document.getElementById('loyalty').classList.add('hidden');activeId=null}
+function deleteClient(cid){if(!confirm('Excluir este cadastro e seu cartão?'))return;clients=clients.filter(c=>c.id!==cid);save();if(activeId===cid)closeCard();renderClients()}
+renderClients();
+</script></body></html>
